@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>رشيق · ملفات PDF تُفتح فورًا على الجوال</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --paper:#FBFAF6; --panel:#FFFFFF; --panel2:#F4F1EA;
+  --ink:#172A4E; --ink2:#57627C; --ink3:#8A93A6;
+  --line:#EAE5DB; --line2:#DAD3C6;
+  --acc:#0FB488; --acc7:#0A8E6B; --wash:#E9F7F1;
+  --danger:#C0562F;
+  --shadow:0 14px 40px -22px rgba(23,42,78,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI","Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;
+  background:var(--paper);color:var(--ink);line-height:1.75;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(rgba(23,42,78,.035) .5px,transparent .5px);background-size:22px 22px;
+}
+.app{max-width:640px;margin:0 auto;padding:22px 16px 44px}
+.num{font-variant-numeric:tabular-nums}
+
+/* header */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+.mark{display:flex;align-items:center;gap:10px}
+.glyph{width:40px;height:40px;border-radius:12px;background:linear-gradient(150deg,var(--ink),#28588a 70%,var(--acc7));display:grid;place-items:center;box-shadow:var(--shadow)}
+.glyph svg{width:22px;height:22px}
+.word{font-weight:800;font-size:1.5rem;letter-spacing:.3px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--acc7);background:var(--wash);border:1px solid #CFEDE1;padding:6px 12px;border-radius:100px;white-space:nowrap}
+.pill i{width:7px;height:7px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px rgba(15,180,136,.16)}
+
+/* hero copy */
+.hero{text-align:center;margin-bottom:22px}
+h1{font-weight:800;font-size:clamp(1.55rem,6vw,2.1rem);line-height:1.35;letter-spacing:-.3px}
+h1 em{font-style:normal;color:var(--acc7);background:linear-gradient(transparent 62%,var(--wash) 0);border-radius:4px;padding:0 3px}
+.lede{color:var(--ink2);font-size:.98rem;max-width:42ch;margin:10px auto 0}
+
+/* tool card */
+.tool{background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:20px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px;margin-bottom:10px}
+.preset{flex:1 1 21%;min-width:72px;border:none;background:transparent;cursor:pointer;border-radius:14px;padding:9px 4px;font-family:inherit;font-weight:700;font-size:.84rem;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.3;transition:.15s}
+.preset small{font-weight:500;font-size:.68rem;color:var(--ink3)}
+.preset[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(23,42,78,.12)}
+.preset[aria-pressed="true"] small{color:var(--acc7)}
+.preset:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.chip{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:16px;cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;width:1px;height:1px}
+.chip .sw{width:34px;height:20px;border-radius:100px;background:var(--line2);position:relative;transition:.15s;flex:none}
+.chip .sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s}
+.chip input:checked+.sw{background:var(--acc7)}
+.chip input:checked+.sw::after{inset-inline-start:16px}
+.chip input:focus-visible+.sw{outline:2px solid var(--acc);outline-offset:2px}
+.chip .t{font-size:.84rem;font-weight:700;color:var(--ink2)}
+.chip .t small{font-weight:500;color:var(--ink3)}
+.morelink{display:none;width:100%;margin-top:10px;border:1px dashed var(--line2);background:var(--panel2);cursor:pointer;font-family:inherit;font-weight:700;font-size:.86rem;color:var(--acc7);border-radius:12px;padding:11px}
+.morelink.on{display:block}
+
+.panel{display:none}
+.panel.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+
+.drop{border:2px dashed var(--line2);border-radius:16px;background:var(--panel2);padding:34px 18px;text-align:center;cursor:pointer;transition:.2s}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--acc);background:var(--wash);outline:none}
+.drop .ic{width:54px;height:54px;margin:0 auto 12px;border-radius:15px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;color:var(--acc7)}
+.drop .ic svg{width:25px;height:25px}
+.drop h3{font-size:1.05rem;font-weight:700}
+.drop p{color:var(--ink3);font-size:.88rem;margin-top:2px}
+.drop b{color:var(--acc7);text-decoration:underline;text-underline-offset:3px;font-weight:700}
+
+.frow{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:15px;padding:13px}
+.fic{width:42px;height:42px;flex:none;border-radius:11px;background:#FDECE4;color:var(--danger);display:grid;place-items:center;font-weight:800;font-size:.7rem;letter-spacing:.5px}
+.fmeta{flex:1;min-width:0}
+.fname{font-weight:700;font-size:.94rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fsub{color:var(--ink3);font-size:.83rem}
+.xbtn{flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink3);cursor:pointer;display:grid;place-items:center}
+.xbtn:hover{color:var(--danger)}
+
+.cta{width:100%;margin-top:16px;border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:1.04rem;color:#fff;background:linear-gradient(180deg,#12c295,var(--acc7));border-radius:100px;padding:15px;box-shadow:0 14px 26px -14px rgba(10,142,107,.9);display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s}
+.cta:hover{transform:translateY(-1px)}
+.cta:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.cta svg{width:18px;height:18px}
+
+.whead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.whead b{font-weight:700}
+.whead span{color:var(--ink3);font-size:.86rem}
+.track{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:100px;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--acc),#3fd0ac);transition:width .25s}
+.wnote{margin-top:12px;color:var(--ink3);font-size:.83rem;text-align:center}
+
+.dhead{text-align:center;margin-bottom:16px}
+.badge{width:54px;height:54px;margin:0 auto 10px;border-radius:50%;background:var(--wash);color:var(--acc7);display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.badge svg{width:26px;height:26px}
+.dhead h3{font-size:1.25rem;font-weight:800}
+.dhead p{color:var(--ink2);font-size:.92rem}
+.stats{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;background:var(--panel2);border:1px solid var(--line);border-radius:15px;padding:16px}
+.stat{text-align:center}
+.stat .k{font-size:.76rem;color:var(--ink3)}
+.stat .v{font-size:1.4rem;font-weight:800;line-height:1.2}
+.stat .v small{font-size:.75rem;font-weight:600;color:var(--ink2)}
+.arrow{color:var(--acc7)}
+.arrow svg{width:24px;height:24px;display:block}
+.snote{text-align:center;color:var(--ink3);font-size:.83rem;margin-top:10px;line-height:1.6}
+.dact{display:flex;gap:8px;margin-top:16px}
+.dl{flex:1;text-decoration:none;text-align:center;font-weight:800;font-size:1rem;color:#fff;background:linear-gradient(180deg,#12c295,var(--acc7));border-radius:100px;padding:14px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 14px 26px -14px rgba(10,142,107,.9)}
+.dl svg{width:17px;height:17px}
+.again{flex:none;border:1px solid var(--line2);background:var(--panel);cursor:pointer;font-family:inherit;font-weight:700;color:var(--ink2);border-radius:100px;padding:14px 18px}
+
+.toast{display:none;margin-top:14px;background:#FDF1EC;border:1px solid #F3D3C6;color:#8f3d1f;border-radius:12px;padding:12px 14px;font-size:.88rem;font-weight:600}
+.toast.on{display:block}
+
+/* why section */
+details{margin-top:20px;background:linear-gradient(160deg,#182a4e,#20395f);border-radius:18px;color:#EAF0F9;overflow:hidden}
+summary{cursor:pointer;list-style:none;padding:16px 18px;font-weight:700;display:flex;align-items:center;gap:9px;font-size:.96rem}
+summary::-webkit-details-marker{display:none}
+summary svg{width:19px;height:19px;color:var(--acc);flex:none}
+details .body{padding:0 18px 18px;color:#C6D2E6;font-size:.9rem}
+details .body b{color:#fff}
+details .fine{margin-top:10px;font-size:.8rem;color:#93A4C4;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
+
+.foot{text-align:center;margin-top:22px;color:var(--ink3);font-size:.8rem}
+.wa{display:inline-flex;align-items:center;gap:8px;margin-top:12px;border:1px solid var(--line);background:var(--panel);border-radius:100px;padding:9px 16px;font-family:inherit;font-weight:700;font-size:.88rem;color:var(--ink2);cursor:pointer;box-shadow:0 1px 3px rgba(23,42,78,.08);transition:.15s}
+.wa:hover{border-color:#25D366;color:var(--ink)}
+.wa:focus-visible{outline:2px solid #25D366;outline-offset:2px}
+.wa svg{width:17px;height:17px;color:#25D366;flex:none}
+.wa .u{direction:ltr;unicode-bidi:embed;letter-spacing:.2px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="bar">
+    <div class="mark">
+      <div class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg></div>
+      <div class="word">رشيق</div>
+    </div>
+    <div class="pill"><i></i>يعمل داخل جهازك</div>
+  </div>
+
+  <div class="hero">
+    <h1>ملفاتك الجميلة تُفتح <em>فورًا</em> على الجوال</h1>
+    <p class="lede">أفلِت ملف PDF ثقيلًا، ويُخرجه رشيق نسخةً تُفتح فورًا — المعالجة كلها داخل متصفّحك، ولا يُرفع ملفك إلى أي خادم.</p>
+  </div>
+
+  <div class="tool">
+
+    <div class="presets" role="group" aria-label="الجودة مقابل الحجم">
+      <button class="preset" data-p="xs" aria-pressed="false">أقصى ضغط<small>أصغر حجم</small></button>
+      <button class="preset" data-p="fast" aria-pressed="false">سريع<small>خفيف</small></button>
+      <button class="preset" data-p="balanced" aria-pressed="true">متوازن<small>الأنسب غالبًا</small></button>
+      <button class="preset" data-p="high" aria-pressed="false">أدق<small>نص أوضح</small></button>
+    </div>
+
+    <label class="chip"><input type="checkbox" id="gray"><span class="sw" aria-hidden="true"></span><span class="t">أبيض وأسود <small>— حجم أصغر غالبًا، يناسب الملازم</small></span></label>
+
+    <div class="panel on" id="p-pick">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="اختر ملف PDF أو أفلته هنا">
+        <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4 7 9M12 4l5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></div>
+        <h3>أفلِت ملف PDF هنا</h3>
+        <p>أو <b>اختر من جهازك</b></p>
+      </div>
+      <input type="file" id="file" accept="application/pdf,.pdf" class="sr" />
+    </div>
+
+    <div class="panel" id="p-ready">
+      <div class="frow">
+        <div class="fic">PDF</div>
+        <div class="fmeta">
+          <div class="fname" id="r-name">—</div>
+          <div class="fsub num" id="r-sub">—</div>
+        </div>
+        <button class="xbtn" id="r-x" aria-label="إزالة الملف"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <button class="cta" id="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></svg>اجعله رشيقًا</button>
+    </div>
+
+    <div class="panel" id="p-work">
+      <div class="whead"><b>نُعالج ملفك…</b><span class="num" id="w-c">0 / 0</span></div>
+      <div class="track"><div class="fill" id="w-f"></div></div>
+      <div class="wnote">نُسطّح كل صفحة إلى صورة واحدة ونُزيل الطبقات التي تُبطئ العرض.</div>
+    </div>
+
+    <div class="panel" id="p-done">
+      <div class="dhead">
+        <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h3>جاهز — صار ملفك رشيقًا</h3>
+        <p>يُفتح الآن فورًا على الجوال</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">قبل</div><div class="v num" id="d-b">—</div></div>
+        <div class="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></div>
+        <div class="stat"><div class="k">بعد</div><div class="v num" id="d-a">—</div></div>
+      </div>
+      <div class="snote" id="d-n"></div>
+      <button class="morelink" id="d-more" type="button">الحجم لم ينخفض كفاية؟ أعد المعالجة بـ«أقصى ضغط»</button>
+      <div class="dact">
+        <a class="dl" id="d-l" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>نزّل الملف الرشيق</a>
+        <button class="again" id="d-x">ملف آخر</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <details>
+    <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>لماذا يثقُل الملف الجميل؟</summary>
+    <div class="body">
+      ليست المشكلة في الحجم غالبًا — بل في البناء. أدوات التصميم تركّب كل صفحة من <b>نقوش خلفية وطبقات شفافية</b>، ويضطر جوالك إلى إعادة تركيبها لحظةَ العرض، لذلك لا ينفع «الضغط» وحده. رشيق يدمجها في صورة واحدة لكل صفحة فيُفتح الملف فورًا.
+      <div class="fine">بصراحة: بعد التسطيح يصبح النص صورةً لا تُحدَّد ولا تُبحث، وإن كانت الخلفية منقوشة كثيفة فقد يبقى الحجم مقاربًا — فالمكسب في سرعة الفتح. ولخفض الحجم فعلًا: جرّب «أقصى ضغط» أو فعّل «أبيض وأسود».</div>
+    </div>
+  </details>
+
+  <div class="foot">
+    <div>رشيق ١٫٠ — أداة عربية، تعمل بالكامل داخل متصفّحك.</div>
+    <button class="wa" id="wa" type="button" title="انقر لنسخ اليوزر ثم ابحث عنه في واتساب" aria-label="نسخ يوزر الواتساب alhmmad">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+      <span class="u" id="wa-u">@alhmmad</span>
+    </button>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+function $(i){return document.getElementById(i);}
+var toast=$("toast");
+function err(m){toast.textContent=m;toast.classList.add("on");}
+function clearErr(){toast.classList.remove("on");}
+
+if(!window.pdfjsLib||!window.jspdf){
+  err("تعذّر تحميل مكوّنات المعالجة. تأكّد من الاتصال بالإنترنت ثم أعد فتح الأداة.");
+  return;
+}
+var pdfjsLib=window.pdfjsLib;
+var jsPDF=window.jspdf.jsPDF;
+var CDN="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+"pdf.worker.min.js";
+
+var PRESETS={xs:{dpi:100,q:.50},fast:{dpi:110,q:.55},balanced:{dpi:132,q:.62},high:{dpi:150,q:.70}};
+var S={file:null,pdf:null,pages:0,preset:"balanced",gray:false,url:null,busy:false};
+
+var panels={pick:$("p-pick"),ready:$("p-ready"),work:$("p-work"),done:$("p-done")};
+function show(k){for(var p in panels){panels[p].classList.remove("on");}panels[k].classList.add("on");}
+function fmt(b){var mb=b/1048576;return mb>=1?{n:mb.toFixed(2),u:"MB"}:{n:Math.round(b/1024),u:"KB"};}
+function cell(el,b){var s=fmt(b);el.innerHTML=s.n+' <small>'+s.u+'</small>';}
+
+document.querySelectorAll(".preset").forEach(function(b){
+  b.addEventListener("click",function(){
+    document.querySelectorAll(".preset").forEach(function(x){x.setAttribute("aria-pressed","false");});
+    b.setAttribute("aria-pressed","true");
+    S.preset=b.dataset.p;
+  });
+});
+
+var drop=$("drop"),file=$("file");
+drop.addEventListener("click",function(){file.click();});
+drop.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click();}});
+file.addEventListener("change",function(e){if(e.target.files[0])load(e.target.files[0]);});
+["dragenter","dragover"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add("over");});});
+["dragleave","drop"].forEach(function(ev){drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.remove("over");});});
+drop.addEventListener("drop",function(e){var f=e.dataTransfer.files[0];if(f)load(f);});
+
+$("r-x").addEventListener("click",reset);
+$("d-x").addEventListener("click",reset);
+$("go").addEventListener("click",run);
+$("gray").addEventListener("change",function(){S.gray=this.checked;});
+$("d-more").addEventListener("click",function(){
+  document.querySelectorAll(".preset").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.p==="xs"?"true":"false");});
+  S.preset="xs";
+  run();
+});
+
+function load(f){
+  clearErr();
+  if(!(f.type==="application/pdf"||/\.pdf$/i.test(f.name))){err("الرجاء اختيار ملف PDF.");return;}
+  if(f.size>80*1048576){err("الملف كبير جدًا على المتصفّح (فوق 80MB). جرّب ملفًا أصغر.");return;}
+  f.arrayBuffer().then(function(buf){
+    return pdfjsLib.getDocument({
+      data:buf,
+      cMapUrl:CDN+"cmaps/",cMapPacked:true,
+      standardFontDataUrl:CDN+"standard_fonts/"
+    }).promise;
+  }).then(function(pdf){
+    S.file=f;S.pdf=pdf;S.pages=pdf.numPages;
+    $("r-name").textContent=f.name;
+    var s=fmt(f.size);
+    $("r-sub").textContent=s.n+" "+s.u+" · "+pdf.numPages+" صفحة";
+    show("ready");
+  }).catch(function(e){
+    show("pick");
+    if(e&&e.name==="PasswordException")err("هذا الملف محمي بكلمة مرور. أزِل الحماية ثم أعد المحاولة.");
+    else err("تعذّر فتح هذا الملف. تأكّد أنه PDF سليم.");
+  });
+}
+
+function run(){
+  if(S.busy||!S.pdf)return;
+  S.busy=true;clearErr();
+  var P=PRESETS[S.preset];
+  show("work");
+  $("w-f").style.width="0%";
+  $("w-c").textContent="0 / "+S.pages;
+
+  var canvas=document.createElement("canvas");
+  var ctx=canvas.getContext("2d",{alpha:false});
+  var doc=null,i=1;
+
+  function step(){
+    S.pdf.getPage(i).then(function(page){
+      var base=page.getViewport({scale:1});
+      var scale=P.dpi/72;
+      var long=Math.max(base.width,base.height)*scale;
+      if(long>3200)scale=3200/Math.max(base.width,base.height);
+      var vp=page.getViewport({scale:scale});
+      canvas.width=Math.ceil(vp.width);canvas.height=Math.ceil(vp.height);
+      ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+      return page.render({canvasContext:ctx,viewport:vp}).promise.then(function(){
+        if(S.gray)grayify(canvas,ctx);
+        var img=canvas.toDataURL("image/jpeg",P.q);
+        var w=base.width,h=base.height,o=w>h?"l":"p";
+        if(!doc)doc=new jsPDF({orientation:o,unit:"pt",format:[w,h],compress:true});
+        else doc.addPage([w,h],o);
+        doc.addImage(img,"JPEG",0,0,w,h,undefined,"FAST");
+        page.cleanup();
+        $("w-f").style.width=Math.round(i/S.pages*100)+"%";
+        $("w-c").textContent=i+" / "+S.pages;
+        i++;
+        if(i<=S.pages)setTimeout(step,0);
+        else finish(doc);
+      });
+    }).catch(fail);
+  }
+  function fail(){
+    S.busy=false;show("ready");
+    err("تعذّرت المعالجة. جرّب مستوى «أقصى ضغط» أو ملفًا أصغر.");
+  }
+  function finish(doc){
+    try{
+      var blob=doc.output("blob");
+      if(S.url)URL.revokeObjectURL(S.url);
+      S.url=URL.createObjectURL(blob);
+      var a=$("d-l");
+      a.href=S.url;
+      a.download=S.file.name.replace(/\.pdf$/i,"")+"-rashiq.pdf";
+      cell($("d-b"),S.file.size);cell($("d-a"),blob.size);
+      var d=(S.file.size-blob.size)/S.file.size;
+      $("d-n").textContent=
+        blob.size<=S.file.size*0.97?("أخفّ بنحو "+Math.round(d*100)+"٪ — ويُفتح فورًا على الجوال."):
+        blob.size>=S.file.size*1.03?"الحجم مقارب (زاد قليلًا)، لكن المكسب الحقيقي أنه يُفتح فورًا بعد إزالة الطبقات الثقيلة.":
+        "الحجم مقارب — والمكسب في سرعة الفتح.";
+      $("d-more").classList.toggle("on", S.preset!=="xs" && blob.size>S.file.size*0.9);
+      S.busy=false;show("done");
+    }catch(e){fail();}
+  }
+  step();
+}
+
+function grayify(cv,cx){
+  try{
+    var d=cx.getImageData(0,0,cv.width,cv.height),p=d.data;
+    for(var j=0;j<p.length;j+=4){
+      var v=(p[j]*299+p[j+1]*587+p[j+2]*114)/1000|0;
+      p[j]=p[j+1]=p[j+2]=v;
+    }
+    cx.putImageData(d,0,0);
+  }catch(e){}
+}
+
+function reset(){
+  if(S.url)URL.revokeObjectURL(S.url);
+  if(S.pdf){try{S.pdf.destroy();}catch(e){}}
+  S={file:null,pdf:null,pages:0,preset:S.preset,gray:S.gray,url:null,busy:false};
+  file.value="";clearErr();show("pick");
+}
+
+var wa=$("wa"),waU=$("wa-u"),waT=null;
+if(wa){
+  wa.addEventListener("click",function(){
+    var t="@alhmmad";
+    function ok(){
+      waU.textContent="نُسخ ✓";
+      clearTimeout(waT);
+      waT=setTimeout(function(){waU.textContent=t;},1400);
+    }
+    function sel(){
+      try{
+        var r=document.createRange();r.selectNodeContents(waU);
+        var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+      }catch(e){}
+    }
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(ok).catch(sel);
+    }else{sel();}
+  });
+}
+})();
+</script>
+</body>
+</html>
